@@ -10,6 +10,8 @@ import urllib.parse
 import urllib.request
 import zipfile
 
+from verify_ota import latest_production_release
+
 SOURCE = 'coremdm/coremdm'
 DISTRIBUTION = 'coremdm/releases'
 VERIFIER = 'a765da3be98eb5a8376670e246179a8937d81cd1'
@@ -115,8 +117,8 @@ def main(request_path, verifier):
         verification = gh_json(f'repos/{SOURCE}/actions/runs/{request["verificationRun"]}')
         build = gh_json(f'repos/{SOURCE}/actions/runs/{request["sourceBuildRun"]}')
         validate_provenance(request, artifact, verification, build)
-    latest = gh_json(f'repos/{DISTRIBUTION}/releases/latest')
-    require(latest.get('tag_name') in (request['previousTag'], request['tag']), 'The production release changed; review a new promotion request')
+    latest_tag = latest_production_release(gh_json(f'repos/{DISTRIBUTION}/releases?per_page=100'))
+    require(latest_tag in (request['previousTag'], request['tag']), 'The production release changed; review a new promotion request')
     work = pathlib.Path(os.environ['RUNNER_TEMP']) / 'coremdm-promotion'
     work.mkdir()
     archive = work / 'candidate.zip'

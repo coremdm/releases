@@ -10,6 +10,19 @@ CERTIFICATE = "432840faf7c8019bcbc4ee39dd9594f3568f5d0422f94242b27bee45804837ea"
 PACKAGE = "com.core.mdm"
 
 
+def latest_production_release(releases):
+    required_assets = {"app-release.apk", "ota-verification.json"}
+    candidates = []
+    for release in releases:
+        version = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", release["tag_name"])
+        assets = {asset["name"] for asset in release["assets"]}
+        if version and not release["draft"] and not release["prerelease"] and required_assets <= assets:
+            candidates.append((tuple(map(int, version.groups())), release["tag_name"]))
+    if not candidates:
+        raise ValueError("No published Core MDM OTA with an APK and verification report")
+    return max(candidates)[1]
+
+
 def certificates(output):
     # New build tools label signers by signature scheme; older tools number them.
     pattern = r"^(?:Signer #\d+|V[1-4](?:\.\d+)? Signer(?: #\d+)?):? certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$"
